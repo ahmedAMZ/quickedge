@@ -1,0 +1,44 @@
+package com.quickedge
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+
+data class AppEntry(val pkg: String, val label: String)
+
+object Apps {
+    // decoding an app icon is slow; keyed by update time so an updated app gets its new icon
+    private val icons = android.util.LruCache<String, ImageBitmap>(128)
+
+    @Suppress("DEPRECATION")
+    fun list(ctx: Context): List<AppEntry> {
+        val pm = ctx.packageManager
+        val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(i, 0)
+            .map { AppEntry(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
+            .distinctBy { it.pkg }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    fun label(ctx: Context, pkg: String): String? = try {
+        val pm = ctx.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+    } catch (_: Exception) { null }
+
+    fun icon(ctx: Context, pkg: String): ImageBitmap? = try {
+        val pm = ctx.packageManager
+        val key = "$pkg:${pm.getPackageInfo(pkg, 0).lastUpdateTime}"
+        icons.get(key)
+            ?: pm.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap().also { icons.put(key, it) }
+    } catch (_: Exception) { null }
+
+    /** Fills the icon cache off the main thread, so the first panel / launcher opening is smooth. */
+    fun preload(ctx: Context, ids: List<String>) {
+        val app = ctx.applicationContext
+        Thread {
+            ids.filter { it.startsWith("app:") }.forEach { icon(app, it.removePrefix("app:")) }
+        }.apply { priority = Thread.MIN_PRIORITY }.start()
+    }
+}

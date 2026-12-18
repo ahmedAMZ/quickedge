@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="cl_1_31">
+        <item>The gesture handle now has the same look as the old edge-slider handle: a slim Material You tab attached to the screen edge that follows the light / dark theme and grows while you touch it.</item>
+        <item>Edge sliders were removed.</item>
+        <item>Volume and brightness sliders are now items of the quick panel: add, remove and reorder them from Settings → Customize quick panel.</item>
+        <item>New About &amp; changes screen with the change log of every release.</item>
+        <item>Credits added at the bottom of Settings.</item>
+    </string-array>
+    <string-array name="cl_1_30">
+        <item>The level popup is now solid (opaque colors).</item>
+    </string-array>
+    <string-array name="cl_1_29">
+        <item>Edge sliders: new Handle length setting; the level popup looks like the system volume panel.</item>
+        <item>The keyboard test window is now just a text field.</item>
+    </string-array>
+    <string-array name="cl_1_28">
+        <item>Edge slider handle redesigned as a slim tab attached to the screen edge, in a soft Material You color that follows the system theme.</item>
+        <item>Smoother, tunable drag: the value starts exactly where the drag starts, finger jitter is filtered, volume steps have hysteresis, and a Sensitivity setting was added.</item>
+    </string-array>
+    <string-array name="cl_1_27">
+        <item>Settings backup: export every setting to a JSON file and import it back later. The on / off state of the service is not changed by an import.</item>
+        <item>Edge sliders: a dedicated handle on each edge to change volume or brightness by dragging up / down.</item>
+        <item>Keyboard test dialog: the Run button was removed, the report refreshes by itself.</item>
+    </string-array>
+    <string-array name="cl_1_24">
+        <item>Brightness slider: only the newest value is sent to root, so it no longer lags behind the finger.</item>
+        <item>The quick panel no longer refreshes all tiles while brightness is changing.</item>
+        <item>App icons are cached and preloaded.</item>
+        <item>Keyboard detection runs only when it can actually resize a handle.</item>
+    </string-array>
+    <string-array name="cl_1_23">
+        <item>A single tap on the handle is always passed to the system (root); the on / off switch was removed.</item>
+    </string-array>
+    <string-array name="cl_1_20">
+        <item>Quick panel and app launcher tiles are icon-only to save space.</item>
+        <item>Quick panel: the icon next to the volume slider cycles the sound mode, the icon next to the brightness slider toggles manual / automatic brightness; long-pressing a tile opens the matching system settings page.</item>
+        <item>List editors: drag the handle to reorder, with a delete button next to every item.</item>
+    </string-array>
+    <string-array name="cl_1_19">
+        <item>Quick panel tiles are synced with the real system state instantly.</item>
+        <item>Fixed state detection for Wi-Fi, Bluetooth, Do Not Disturb and dark mode.</item>
+    </string-array>
+    <string-array name="cl_1_18">
+        <item>Quick panel tiles follow the Android 16 quick-settings tile shapes: inactive is fully round, active is a filled rounded square, with a spring corner morph.</item>
+    </string-array>
+    <string-array name="cl_1_17">
+        <item>16 new actions: Vibrate mode, Silent mode, Volume panel, Brightness up / down, Auto brightness, Night light, Extra dim, Battery saver, NFC, Location, Auto-sync, Data saver, System settings, Close current app, Restart SystemUI.</item>
+        <item>The action pickers are now grouped.</item>
+    </string-array>
+    <string-array name="cl_1_16">
+        <item>Removed the One-handed mode action.</item>
+        <item>The list editors no longer hide the Add button under the navigation bar.</item>
+        <item>New Keep screen on action.</item>
+    </string-array>
+    <string-array name="cl_1_15">
+        <item>Mobile data tile fixed: the state is read from the default data SIM and updates immediately.</item>
+        <item>Sliders: a single tap jumps to the tapped position.</item>
+        <item>New Dark mode action.</item>
+        <item>All action icons are now Material Symbols Rounded, and tiles switch to the off icon when inactive.</item>
+    </string-array>
+    <string-array name="cl_1_14">
+        <item>Keyboard lag fixed: detection is lighter and the feedback window is attached only while a strip is touched.</item>
+        <item>Gesture angles moved to Settings: one card for both edges, draggable dots, presets and a finger test.</item>
+        <item>The app launcher animates exactly like the quick panel.</item>
+        <item>On / Off pill button next to the app title.</item>
+        <item>Accessibility service removed: Quick Edge is root-based.</item>
+    </string-array>
+    <string-array name="cl_1_13">
+        <item>Left edge | Right edge | Settings tabs.</item>
+        <item>App launcher with rows and columns.</item>
+        <item>Simplified keyboard detection.</item>
+    </string-array>
+</resources>

@@ -1,0 +1,100 @@
+name: Build Quick Edge
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set version
+        run: |
+          echo "VERSION_CODE=$(( $(date +%s) / 60 ))" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$(grep '^VERSION_NAME=' version.properties | cut -d= -f2 | tr -d '[:space:]')" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Prepare Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          echo "sdk.dir=$SDK" > local.properties
+          if [ -n "$SDKM" ]; then
+            yes | "$SDKM" --licenses > /dev/null || true
+            "$SDKM" "platforms;android-35" "build-tools;35.0.0" || true
+          fi
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Prepare signing key
+        env:
+          SECRET_KS: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          SECRET_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -n "$SECRET_KS" ]; then
+            echo "$SECRET_KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KS_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "KS_PASS=$SECRET_PASS" >> "$GITHUB_ENV"
+            echo "KS_ALIAS=$SECRET_ALIAS" >> "$GITHUB_ENV"
+          else
+            if [ ! -f keystore/quickedge.jks ]; then
+              echo "::error::keystore/quickedge.jks is missing from the repo. Upload it (or set the KEYSTORE_BASE64 secrets) so every build uses the same signature."
+              exit 1
+            fi
+            echo "KS_FILE=$GITHUB_WORKSPACE/keystore/quickedge.jks" >> "$GITHUB_ENV"
+            echo "KS_PASS=quickedge123" >> "$GITHUB_ENV"
+            echo "KS_ALIAS=quickedge" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build release APK
+        run: |
+          # dependency downloads can fail transiently (HTTP 429): retry up to 3 times
+          for i in 1 2 3; do
+            if gradle :app:assembleRelease --no-daemon --stacktrace; then exit 0; fi
+            echo "::warning::build attempt $i failed"
+            [ "$i" = 3 ] && exit 1
+            sleep 40
+          done
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/QuickEdge-v${VERSION_NAME}.apk"
+
+      - name: Show signature and write release notes
+        run: |
+          SHA=$(keytool -printcert -jarfile "dist/QuickEdge-v${VERSION_NAME}.apk" | grep 'SHA256:' | head -1 | sed 's/.*SHA256: *//')
+          printf 'Version: %s (code %s)\n\nSigning certificate SHA-256:\n%s\n\nSame fingerprint = installs as an update over the previous build.\n' \
+            "$VERSION_NAME" "$VERSION_CODE" "$SHA" | tee notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuickEdge-apk
+          path: dist/*.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ env.VERSION_CODE }}
+          name: Quick Edge ${{ env.VERSION_NAME }}
+          body_path: notes.md
+          files: dist/*.apk
+          make_latest: true
