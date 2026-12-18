@@ -1,82 +1,151 @@
+<div align="center">
+
+<img src="docs/images/banner.png" alt="Quick Edge: Do more with one swipe. Easier to use. Time saved." width="100%"/>
+
 # Quick Edge
 
-Root-based edge gestures (no accessibility service). Material You, Arabic + English.
+**Root-based edge gestures for Android: swipe, long-swipe, double-tap or hold on the edge of your screen and get a quick panel, an app launcher and 40+ shortcuts at your fingertip.**
 
-## Build on GitHub
-1. Create a repo, upload everything here (including `.github/` and `keystore/`), push to `main`.
-2. Actions builds automatically and publishes the APK under **Releases** (and as a workflow artifact).
-3. Optional: use your own signing key via secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`.
+![Android](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+![Material You](https://img.shields.io/badge/Material%20You-dynamic%20colors-6750A4)
+![Root](https://img.shields.io/badge/Requires-root-critical)
+![Languages](https://img.shields.io/badge/Languages-English%20%7C%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-informational)
 
-## What's new in 1.31
-- The gesture handle now looks like the old edge-slider handle (slim Material You tab on the screen edge, light / dark aware, grows while touched).
-- **Edge sliders removed.** The quick panel's horizontal volume and brightness sliders are now regular items of its list: add, remove and reorder them in Settings -> Customize quick panel (an existing panel keeps them at the top).
-- New **About & changes** screen with the change log of every release (add new notes in `Changelog` + `res/values*/changelog.xml`).
-- Credits at the bottom of Settings.
+[English](README.md) · [العربية](README.ar.md) · [Changelog](CHANGELOG.md)
 
-## What's new in 1.30
-- Level popup is now solid (opaque colors).
+</div>
 
-## What's new in 1.29
-- Edge sliders: new **Handle length** setting; the level popup now looks like the system volume panel (round icon button + vertical slider); the keyboard test window is just a text field.
+---
 
-## What's new in 1.28
-- Edge slider handle redesigned: a slim tab attached to the screen edge (no icon, no arrows), soft light Material You color that follows the system light / dark theme.
-- Smoother, tunable drag: the value starts exactly where the drag starts, finger jitter is filtered, volume steps have hysteresis, and Settings -> Edge sliders has a Sensitivity slider.
-- The level popup fill uses the same soft color.
+## ✨ What is Quick Edge?
 
-## What's new in 1.27
-- **Settings backup**: Settings -> Backup. Export writes every setting to a JSON file you can save anywhere (system file picker); Import restores it. The on/off state of the service is not changed by an import.
-- **Edge sliders**: a dedicated Material You handle on each edge (colors follow the system theme, light or dark). Press it, then drag up / down to change volume or brightness; a level popup slides in and out. Settings -> Edge sliders: choose Off / Volume / Brightness per edge and the handle position.
-- Keyboard test dialog: the Run button was removed, the report refreshes by itself while the dialog is open.
+Quick Edge puts a slim handle on the left and right edges of your screen (you can also hide it and keep the gestures). Every gesture on it can run any action you choose: go Home, open Recents, take a screenshot, open a **quick settings panel** or an **app launcher**, toggle Wi-Fi, flip the flashlight and much more.
 
-## What's new in 1.20
-- Quick panel and app launcher tiles are icon-only (no labels) to save space.
-- Quick panel: the icon next to the volume slider cycles the sound mode (normal / vibrate / silent); the icon next to the brightness slider toggles manual / automatic brightness; both sliders sit on one soft dark rounded backdrop; long-pressing a tile opens the matching system settings page.
-- List editor (panel / launcher): drag the handle to reorder, with a delete button next to every item.
+It needs **no accessibility service**: it runs as a lightweight overlay and talks to the system through root, so it is fast, reliable and does not show the "accessibility is on" warning.
 
-## What's new in 1.19
-- Quick panel tiles are now synced with the real system state instantly (settings observers + system broadcasts, with the 0.8 s refresh kept as a safety net). Fixed state detection for Wi-Fi (airplane mode), Bluetooth, Do Not Disturb and dark mode; a toggled tile shows the new state at once and falls back to the real state if the change did not happen.
+## 🚀 Highlights
 
-## What's new in 1.18
-- Quick panel tiles now follow the Android 16 quick-settings tile shapes: inactive = fully round, active = filled rounded square, with a spring corner morph on toggle and on press.
+| | |
+|---|---|
+| 🖐️ **Edge gestures** | 10 gestures per edge: swipe up / down, diagonal up / down, **long** versions of each, double tap and long press. Each edge is configured on its own. |
+| 🎛️ **Quick panel** | Android 16 style tiles (round when off, rounded square when on), volume and brightness sliders, instant sync with the real system state, long-press a tile to open its system settings. |
+| 🚀 **App launcher** | Your favorite apps in a grid you size yourself (rows × columns), opened from any gesture. |
+| ⚡ **40+ actions** | Navigation, sound & media, connectivity, display and utilities, grouped and ready to assign to any gesture or add to the panel. |
+| 🎨 **Material You** | Dynamic colors, light and dark theme, smooth spring animations. The edge handle follows your wallpaper colors. |
+| 🛠️ **Make it yours** | Handle width, height, position and distance from the edge; gesture angles; swipe distance; haptic strength; panel size. |
+| ⌨️ **Keyboard aware** | The handle shortens while the keyboard is open so it never blocks typing. |
+| 💾 **Backup** | Export every setting to a JSON file and import it back anytime. |
+| 🌍 **Arabic + English** | Full RTL support and an in-app language switch. |
 
-## What's new in 1.17
-16 new actions, and the action pickers are now grouped (Panels / System & navigation / Sound & media / Connectivity / Display / Utilities):
-Vibrate mode, Silent mode, Volume panel, Brightness up / down, Auto brightness, Night light, Extra dim, Battery saver, NFC, Location, Auto-sync, Data saver, System settings, Close current app (force stop), Restart SystemUI.
-Most toggles need root (without it they open the matching settings screen); Vibrate, Silent, Auto-sync and Volume panel work without root (ringer mode may need Do-Not-Disturb access, which root grants automatically).
+## 📸 Screenshots
 
-## What's new in 1.24
-- Brightness slider: only the newest value is sent to root, so it no longer lags behind the finger.
-- Quick panel no longer refreshes all tiles while brightness is changing.
-- App icons are cached and preloaded.
-- Keyboard detection runs only when it can actually resize a handle.
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/gestures.png" width="240"/><br/><sub><b>Gestures per edge</b></sub></td>
+    <td align="center"><img src="docs/images/quick-panel.png" width="240"/><br/><sub><b>Quick panel</b></sub></td>
+    <td align="center"><img src="docs/images/app-launcher.png" width="240"/><br/><sub><b>App launcher</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/settings-angles.png" width="240"/><br/><sub><b>Haptics &amp; gesture angles</b></sub></td>
+    <td align="center"><img src="docs/images/panel-editor.png" width="240"/><br/><sub><b>Customize the panel</b></sub></td>
+    <td align="center"><img src="docs/images/launcher-editor.png" width="240"/><br/><sub><b>Choose launcher apps</b></sub></td>
+  </tr>
+</table>
 
-## What's new in 1.23
-- A single tap on the handle is always passed to the system (root); the on/off switch was removed.
+## 🖐️ Gestures
 
-## What's new in 1.16
-- Removed the One-handed mode action.
-- The panel / launcher list editors no longer hide the Add button under the navigation bar.
-- New **Keep screen on** action (like the Caffeine tile): keeps the screen lit until you tap it again or switch the screen off.
+Each edge has its own page where you pick the action of every gesture (set it to **None** and the gesture is ignored completely).
 
-## What's new in 1.15
-- **Mobile data tile fixed**: the on/off state is read from the default data SIM (multi-SIM safe) and updates immediately, so it can be turned off again. Quick Edge asks root to grant READ_PHONE_STATE for the exact state.
-- **Sliders** (volume / brightness): drag as before, and a single tap jumps to the tapped position.
-- **Dark mode** action (toggle via `cmd uimode night`), available for gestures and the quick panel.
-- **Icons**: all action icons are now Material Symbols Rounded (same family as the Android quick settings icons); tiles switch to the "off" icon (e.g. crossed Bluetooth) when inactive.
+| Gesture | Default action |
+|---|---|
+| Double tap | Recent apps |
+| Long press | Quick panel |
+| Swipe up | Home |
+| Swipe down | Notification shade |
+| Diagonal swipe up | Screenshot |
+| Diagonal swipe down | Turn screen off |
+| Long swipe up / down, long diagonal up / down | None (assign what you like) |
 
-## What's new in 1.14
-- **Keyboard lag fixed**: detection no longer runs `dumpsys input_method` (it made the keyboard app dump its own state while you type). It now reads only the InputMethod window, slowly, at low priority, and the full-screen feedback window is attached only while a strip is being touched.
-- **Gesture angles** moved to Settings only: one card for both edges, drag the colored dots on the preview to set the angles, presets (Strict / Default / Wide), sliders, and a finger test.
-- **App launcher** window animates exactly like the quick panel (no per-icon animation).
-- **On/Off pill button** next to the app title.
-- **Accessibility service removed**: Quick Edge is root-based.
+Good to know:
 
-## What's new in 1.13
-- Left edge | Right edge | Settings tabs; app launcher (rows/columns); simplified keyboard detection.
+- A **single tap** on the handle is passed through to the app underneath, so the strip never steals normal taps.
+- The **system back gesture keeps priority**; horizontal swipes are left to Android (with an optional Back fallback).
+- **Visual feedback** (arrows and dots) and **haptics** can be switched off or tuned.
+- **Gesture angles** are adjusted visually: drag the colored dots on the preview, use the Strict / Default / Wide presets, or slide a finger over it to test.
 
-## First run
-Open the app → "Grant permissions via root" → enable Quick Edge.
+## ⚡ Actions
 
-## Versioning
-The version shown in the app, the APK name and the GitHub Release all come from `version.properties` (`VERSION_NAME`). It is bumped in order on every delivery (1.9, 1.10, 1.11 ...). `versionCode` is generated from the build time, so every APK installs over the previous one.
+<details>
+<summary><b>Show all actions</b></summary>
+
+| Group | Actions |
+|---|---|
+| **Panels** | Quick panel, App launcher |
+| **System & navigation** | Back, Home, Recents, Previous app, Notifications, Quick settings, System settings, Screenshot, Turn screen off, Power menu, Assistant, Camera, Close current app, Restart SystemUI |
+| **Sound & media** | Volume up / down, Mute, Volume panel, Vibrate mode, Silent mode, Do Not Disturb, Play / Pause, Next, Previous |
+| **Connectivity** | Wi-Fi, Mobile data, Bluetooth, Airplane mode, NFC, Location, Auto-sync, Data saver |
+| **Display** | Brightness up / down, Auto brightness, Dark mode, Night light, Extra dim, Auto-rotate, Keep screen on (caffeine) |
+| **Utilities** | Flashlight, Battery saver |
+| **Quick panel only** | Volume slider, Brightness slider |
+
+</details>
+
+Most toggles need root; without it they open the matching system settings screen instead. Vibrate, Silent, Auto-sync, the Volume panel, the Camera and media keys work without root.
+
+## 📲 Install
+
+1. Download the latest `QuickEdge-vX.Y.apk` from the [**Releases**](../../releases) page.
+2. Install it (every build is signed with the same key, so it updates over the previous one).
+3. Open Quick Edge → **Grant permissions via root** → switch **On**.
+
+### Requirements
+
+- Android **12 or newer**
+- **Root** (Magisk, KernelSU, etc.) for the full experience. Without root the app runs in a limited mode: overlay and a few actions only.
+- Permission to *display over other apps* (granted for you by the root button)
+
+## 🔨 Build it yourself
+
+**On GitHub (no setup):**
+
+1. Create a repository and upload everything in this folder (including `.github/` and `keystore/`).
+2. Push to `main`. GitHub Actions builds the APK and publishes it under **Releases**.
+3. Optional: use your own signing key with the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and `KEY_ALIAS`.
+
+**Locally:** open the project in Android Studio (JDK 17, SDK 35) or run `gradle :app:assembleRelease`.
+
+## 🗂️ Project layout
+
+```
+app/src/main/java/com/quickedge/
+├── EdgeService.kt      foreground service that owns the edge strips
+├── EdgeView.kt         the touch strip + handle: gesture detection
+├── HandleStyle.kt      Material You look of the handle
+├── Actions.kt          every action (enum + implementation)
+├── PanelUi.kt          quick panel UI (tiles, sliders)
+├── Launcher.kt         app launcher window
+├── PanelEditor.kt      reorder / add / remove panel items
+├── AnglesCard.kt       gesture angle editor
+├── Backup.kt           settings export / import
+├── About.kt            About & changes screen
+└── MainActivity.kt     settings screens
+```
+
+## 🔢 Versioning
+
+The version shown in the app, the APK name and the GitHub Release all come from [`version.properties`](version.properties). Bump `VERSION_NAME` on every release and add its notes to [`CHANGELOG.md`](CHANGELOG.md) and to the in-app change log (`About.kt` + `res/values*/changelog.xml`). `versionCode` is generated from the build time, so every APK installs over the previous one.
+
+## 📝 Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for the full history, or **Settings → About & changes** inside the app.
+
+---
+
+<div align="center">
+
+Designed &amp; developed by **Ahmed Abd El-Aziz**
+
+Made in Egypt 🇪🇬❤️
+
+</div>
