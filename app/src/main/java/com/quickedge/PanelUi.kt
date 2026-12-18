@@ -46,8 +46,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -220,12 +219,21 @@ fun PanelScreen(side: Int, anchorY: Float, imeBottomPx: Int, mode: Int, close: (
                             Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            // consecutive sliders sit side by side as vertical pills; tiles are laid out 4 per row
+                            // consecutive sliders share one soft dark backdrop; tiles are laid out 4 per row
                             segments.forEach { (isSlider, ids) ->
                                 if (isSlider) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                        ids.forEach { id ->
-                                            if (id == Action.VOLUME_SLIDER.name) VolumeRow() else BrightnessRow()
+                                    // one soft dark backdrop that groups the sliders
+                                    Surface(
+                                        shape = RoundedCornerShape(26.dp),
+                                        color = Color.Black.copy(alpha = 0.2f)
+                                    ) {
+                                        Column(
+                                            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            ids.forEach { id ->
+                                                if (id == Action.VOLUME_SLIDER.name) VolumeRow() else BrightnessRow()
+                                            }
                                         }
                                     }
                                 } else {
@@ -330,80 +338,64 @@ private fun PanelTile(id: String, active: Boolean, onClick: () -> Unit, onLongCl
 }
 
 /**
- * Vertical level control in the style of the system volume panel: a tall pill with a round icon button on
- * top and a vertical slider under it (filled from the bottom). Colors are the quick panel's own: the pill is
- * like an inactive tile, the button and the fill are the primary color, the empty track the secondary container.
- * Dragging moves the value RELATIVE to the finger (no jump when you touch it); a single tap jumps to that level.
+ * Slider: dragging moves it RELATIVE to your finger (no jump when you touch it, proportional to the drag),
+ * and a single tap jumps to the tapped position.
  */
 @Composable
-private fun LevelPill(
+private fun RelSlider(
     value: Float,
     onChange: (Float) -> Unit,
     onFinish: () -> Unit,
     onDragState: (Boolean) -> Unit,
-    @androidx.annotation.DrawableRes buttonIcon: Int,
-    buttonDesc: String,
-    onButton: () -> Unit,
-    @androidx.annotation.DrawableRes trackIcon: Int,
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
     var cur by remember { mutableFloatStateOf(value) }
     var dragging by remember { mutableStateOf(false) }
-    var heightPx by remember { mutableFloatStateOf(1f) }
+    var widthPx by remember { mutableFloatStateOf(1f) }
     LaunchedEffect(value) { if (!dragging) cur = value }
-    Surface(shape = RoundedCornerShape(34.dp), color = cs.surfaceContainerHighest, modifier = modifier) {
-        Column(
-            Modifier.width(68.dp).padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                Modifier.size(52.dp).clip(CircleShape).background(cs.primary)
-                    .clickable { onButton() }
-                    .semantics { contentDescription = buttonDesc },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(painterResource(buttonIcon), null, Modifier.size(24.dp), tint = cs.onPrimary)
+    val active = cs.primary
+    val inactive = cs.secondaryContainer
+    val endDot = cs.onSurface.copy(alpha = 0.6f)
+    Canvas(
+        modifier
+            .height(44.dp)
+            .fillMaxWidth()
+            .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
+            .pointerInput(Unit) {
+                // a single tap jumps to that position
+                detectTapGestures { pos ->
+                    cur = (pos.x / widthPx).coerceIn(0f, 1f)
+                    onChange(cur)
+                    onFinish()
+                }
             }
-            Box(
-                Modifier.width(52.dp).height(160.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(cs.secondaryContainer)
-                    .onSizeChanged { heightPx = it.height.toFloat().coerceAtLeast(1f) }
-                    .pointerInput(Unit) {
-                        detectTapGestures { pos ->
-                            cur = (1f - pos.y / heightPx).coerceIn(0f, 1f)
-                            onChange(cur)
-                            onFinish()
-                        }
-                    }
-                    .pointerInput(Unit) {
-                        detectVerticalDragGestures(
-                            onDragStart = { dragging = true; onDragState(true) },
-                            onDragEnd = { dragging = false; onDragState(false); onFinish() },
-                            onDragCancel = { dragging = false; onDragState(false); onFinish() }
-                        ) { change, amount ->
-                            change.consume()
-                            cur = (cur - amount / heightPx).coerceIn(0f, 1f) // dragging up raises the value
-                            onChange(cur)
-                        }
-                    }
-            ) {
-                Box(
-                    Modifier.align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .fillMaxHeight(cur.coerceIn(0.04f, 1f))
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(cs.primary)
-                )
-                Icon(
-                    painterResource(trackIcon), null,
-                    Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(22.dp),
-                    tint = if (cur > 0.88f) cs.onPrimary else cs.onSurfaceVariant
-                )
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { dragging = true; onDragState(true) },
+                    onDragEnd = { dragging = false; onDragState(false); onFinish() },
+                    onDragCancel = { dragging = false; onDragState(false); onFinish() }
+                ) { change, amount ->
+                    change.consume()
+                    cur = (cur + amount / widthPx).coerceIn(0f, 1f)
+                    onChange(cur)
+                }
             }
-        }
+    ) {
+        val w = size.width
+        val cy = size.height / 2f
+        val th = 16.dp.toPx()
+        val gap = 6.dp.toPx()
+        val hw = 4.dp.toPx()
+        val hh = 34.dp.toPx()
+        val r = th / 2f
+        val x = cur * (w - hw) + hw / 2f
+        val ix = x + hw / 2f + gap
+        if (ix < w) drawRoundRect(inactive, Offset(ix, cy - r), Size(w - ix, th), CornerRadius(r))
+        val ax = x - hw / 2f - gap
+        if (ax > 0f) drawRoundRect(active, Offset(0f, cy - r), Size(ax, th), CornerRadius(r))
+        drawRoundRect(active, Offset(x - hw / 2f, cy - hh / 2f), Size(hw, hh), CornerRadius(hw / 2f))
+        if (ix < w - r * 2) drawCircle(endDot, 2.dp.toPx(), Offset(w - r, cy))
     }
 }
 
@@ -428,31 +420,37 @@ private fun VolumeRow() {
             delay(400)
         }
     }
-    LevelPill(
-        value = frac,
-        onChange = {
-            frac = it
-            lastUser = SystemClock.uptimeMillis()
-            val idx = (it * max).roundToInt()
-            if (idx != lastIdx) {
-                lastIdx = idx
-                try { am.setStreamVolume(stream, idx, 0) } catch (_: Exception) {}
-            }
-        },
-        onFinish = { lastUser = SystemClock.uptimeMillis() },
-        onDragState = { dragging = it },
-        // tap the round button: normal -> vibrate -> silent
-        buttonIcon = when {
-            ringer == AudioManager.RINGER_MODE_VIBRATE -> R.drawable.ic_vibration
-            ringer == AudioManager.RINGER_MODE_SILENT -> R.drawable.ic_notifications_off
-            frac <= 0.001f -> R.drawable.ic_volume_off
-            frac < 0.5f -> R.drawable.ic_volume_down
-            else -> R.drawable.ic_volume_up
-        },
-        buttonDesc = stringResource(R.string.vol_media),
-        onButton = { Actions.cycleRinger(ctx) },
-        trackIcon = R.drawable.ic_music_note
-    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // tap: normal -> vibrate -> silent
+        IconButton(onClick = { Actions.cycleRinger(ctx) }, modifier = Modifier.size(40.dp)) {
+            Icon(
+                painterResource(
+                    when (ringer) {
+                        AudioManager.RINGER_MODE_VIBRATE -> R.drawable.ic_vibration
+                        AudioManager.RINGER_MODE_SILENT -> R.drawable.ic_notifications_off
+                        else -> R.drawable.ic_volume_up
+                    }
+                ),
+                stringResource(R.string.vol_media),
+                tint = if (ringer == AudioManager.RINGER_MODE_NORMAL) LocalContentColor.current else MaterialTheme.colorScheme.primary
+            )
+        }
+        RelSlider(
+            value = frac,
+            onChange = {
+                frac = it
+                lastUser = SystemClock.uptimeMillis()
+                val idx = (it * max).roundToInt()
+                if (idx != lastIdx) {
+                    lastIdx = idx
+                    try { am.setStreamVolume(stream, idx, 0) } catch (_: Exception) {}
+                }
+            },
+            onFinish = { lastUser = SystemClock.uptimeMillis() },
+            onDragState = { dragging = it },
+            modifier = Modifier.weight(1f).padding(start = 8.dp)
+        )
+    }
 }
 
 @Composable
@@ -482,33 +480,37 @@ private fun BrightnessRow() {
             delay(700)
         }
     }
-    LevelPill(
-        value = pos,
-        onChange = {
-            pos = it
-            val now = SystemClock.uptimeMillis()
-            lastUser = now
-            if (now - lastSend > 50) {
-                lastSend = now
-                setBrightness(ctx, Brightness.gammaToLinear(it))
-            }
-        },
-        onFinish = {
-            lastUser = SystemClock.uptimeMillis()
-            setBrightness(ctx, Brightness.gammaToLinear(pos))
-        },
-        onDragState = { dragging = it },
-        // tap the round button: manual <-> automatic brightness
-        buttonIcon = when {
-            auto -> R.drawable.ic_brightness_auto
-            pos < 0.34f -> R.drawable.ic_brightness_low
-            pos < 0.67f -> R.drawable.ic_brightness_medium
-            else -> R.drawable.ic_brightness_high
-        },
-        buttonDesc = stringResource(R.string.brightness),
-        onButton = { Actions.toggle(ctx, Action.AUTO_BRIGHTNESS); auto = !auto },
-        trackIcon = R.drawable.ic_brightness_medium
-    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // tap: manual <-> automatic brightness
+        IconButton(
+            onClick = { Actions.toggle(ctx, Action.AUTO_BRIGHTNESS); auto = !auto },
+            modifier = Modifier.size(40.dp)
+        ) {
+            Icon(
+                painterResource(if (auto) R.drawable.ic_brightness_auto else R.drawable.ic_brightness_medium),
+                stringResource(R.string.brightness),
+                tint = if (auto) MaterialTheme.colorScheme.primary else LocalContentColor.current
+            )
+        }
+        RelSlider(
+            value = pos,
+            onChange = {
+                pos = it
+                val now = SystemClock.uptimeMillis()
+                lastUser = now
+                if (now - lastSend > 50) {
+                    lastSend = now
+                    setBrightness(ctx, Brightness.gammaToLinear(it))
+                }
+            },
+            onFinish = {
+                lastUser = SystemClock.uptimeMillis()
+                setBrightness(ctx, Brightness.gammaToLinear(pos))
+            },
+            onDragState = { dragging = it },
+            modifier = Modifier.weight(1f).padding(start = 8.dp)
+        )
+    }
 }
 
 internal fun currentBrightness(ctx: Context): Float {
