@@ -9,7 +9,7 @@ Root-based edge gestures (no accessibility service). Material You, Arabic + Engl
 
 ## What's new in 1.31
 - The gesture handle now looks like the old edge-slider handle (slim Material You tab on the screen edge, light / dark aware, grows while touched).
-- **Edge sliders removed.** Volume and brightness sliders are now regular items of the quick panel: add, remove and reorder them in Settings -> Customize quick panel (an existing panel keeps them at the top).
+- **Edge sliders removed.** Volume and brightness are now regular items of the quick panel, with the vertical slider design of the old edge sliders in the quick panel colors: add, remove and reorder them in Settings -> Customize quick panel (an existing panel keeps them at the top).
 - New **About & changes** screen with the change log of every release (add new notes in `Changelog` + `res/values*/changelog.xml`).
 - Credits at the bottom of Settings.
 

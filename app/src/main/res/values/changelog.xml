@@ -3,7 +3,7 @@
     <string-array name="cl_1_31">
         <item>The gesture handle now has the same look as the old edge-slider handle: a slim Material You tab attached to the screen edge that follows the light / dark theme and grows while you touch it.</item>
         <item>Edge sliders were removed.</item>
-        <item>Volume and brightness sliders are now items of the quick panel: add, remove and reorder them from Settings → Customize quick panel.</item>
+        <item>Volume and brightness are now items of the quick panel, using the vertical slider design of the old edge sliders (round icon button + vertical slider) in the quick panel colors. Add, remove and reorder them from Settings → Customize quick panel.</item>
         <item>New About &amp; changes screen with the change log of every release.</item>
         <item>Credits added at the bottom of Settings.</item>
     </string-array>
