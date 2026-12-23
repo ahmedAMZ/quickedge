@@ -23,6 +23,7 @@ import androidx.compose.ui.window.DialogProperties
  */
 object Changelog {
     val versions: List<Pair<String, Int>> = listOf(
+        "1.32" to R.array.cl_1_32,
         "1.31" to R.array.cl_1_31,
         "1.30" to R.array.cl_1_30,
         "1.29" to R.array.cl_1_29,

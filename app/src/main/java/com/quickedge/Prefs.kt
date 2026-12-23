@@ -72,8 +72,17 @@ object Prefs {
     /** Makes every Compose reader of a setting refresh (after a restore from backup). */
     fun bump() { tick++ }
 
+    /**
+     * Values of sliders that are still being dragged (settings preview). Readers such as Geometry see them
+     * immediately, but nothing is written to disk, no listener fires and no screen recomposes until the
+     * user lets go and the final value is saved with put().
+     */
+    private val live = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    fun setLive(k: String, v: Int) { live[k] = v }
+    fun clearLive(k: String) { live.remove(k) }
+
     fun bool(k: String, d: Boolean): Boolean { tick; return sp.getBoolean(k, d) }
-    fun int(k: String, d: Int): Int { tick; return sp.getInt(k, d) }
+    fun int(k: String, d: Int): Int { tick; return live[k] ?: sp.getInt(k, d) }
     fun str(k: String, d: String): String { tick; return sp.getString(k, d) ?: d }
 
     fun put(k: String, v: Any) {

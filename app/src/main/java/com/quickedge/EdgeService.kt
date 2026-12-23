@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.os.Handler
@@ -24,12 +25,21 @@ class EdgeService : Service() {
     private var watcher: ImeWatcher? = null
     private val handler = Handler(Looper.getMainLooper())
     private val rebuild = Runnable { build() }
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        handler.removeCallbacks(rebuild)
-        handler.postDelayed(rebuild, 150)
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        // haptics, quick panel and launcher settings are read live: they must not tear down the windows
+        if (key == null || key !in NO_REBUILD) {
+            handler.removeCallbacks(rebuild)
+            handler.postDelayed(rebuild, 150)
+        }
     }
 
     companion object {
+        /** Settings that do not change the strips, so changing them needs no rebuild. */
+        private val NO_REBUILD = setOf(
+            Prefs.HAPTIC, Prefs.HAPTIC_STRENGTH, Prefs.PANEL_SCALE, Prefs.PANEL_ITEMS,
+            Prefs.LAUNCHER_ITEMS, Prefs.LAUNCHER_ROWS, Prefs.LAUNCHER_COLS, "panel_sliders_items"
+        )
+
         @Volatile private var inst: EdgeService? = null
         @Volatile private var suspended = false
 
@@ -64,8 +74,10 @@ class EdgeService : Service() {
             .build()
         startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         Prefs.raw().registerOnSharedPreferenceChangeListener(listener)
-        // lets the mobile-data tile read the real data state (no-op without root)
-        Root.run("pm grant $packageName android.permission.READ_PHONE_STATE")
+        // lets the mobile-data tile read the real data state; `pm` is a whole Java process, so only when missing
+        if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            Root.run("pm grant $packageName android.permission.READ_PHONE_STATE")
+        }
         build()
         Apps.preload(this, Prefs.launcherItems() + Prefs.panelItems())
     }

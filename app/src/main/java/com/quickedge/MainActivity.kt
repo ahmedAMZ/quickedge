@@ -537,6 +537,8 @@ private fun PrefSlider(
 ) {
     val ctx = LocalContext.current
     var v by remember(key) { mutableFloatStateOf(Prefs.int(key, def).toFloat()) }
+    // never leave a half-dragged preview value behind (e.g. the screen is closed or rotated mid-drag)
+    DisposableEffect(key) { onDispose { Prefs.clearLive(key) } }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row {
             Text(stringResource(label), Modifier.weight(1f))
@@ -547,13 +549,14 @@ private fun PrefSlider(
             onValueChange = {
                 v = it
                 if (preview) {
-                    val n = it.roundToInt()
-                    if (n != Prefs.raw().getInt(key, def)) Prefs.put(key, n)
+                    // only the preview windows follow the finger: nothing is saved while dragging
+                    Prefs.setLive(key, it.roundToInt())
                     EdgePreview.show(ctx, key == Prefs.KB_HEIGHT)
                 }
             },
             onValueChangeFinished = {
-                Prefs.put(key, v.roundToInt())
+                Prefs.put(key, v.roundToInt()) // saved once, when the finger lifts
+                Prefs.clearLive(key)
                 if (preview) EdgePreview.hideLater()
                 onDone?.invoke()
             },

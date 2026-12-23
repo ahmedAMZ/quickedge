@@ -2,6 +2,11 @@
 
 All notable changes to Quick Edge, newest first. The same list is shown inside the app under **Settings → About & changes**.
 
+## 1.32
+- Performance, step 1: changing haptics, quick panel or launcher settings no longer rebuilds the edge windows (only settings that change the strips do).
+- Dragging a handle / keyboard slider in Settings no longer writes to storage or refreshes the whole page on every move; the value is saved once when you let go.
+- No root `pm grant` process on every service start (only when the permission is missing); the root check is remembered (5 min if root, 3 s if not).
+
 ## 1.31
 - The gesture handle now looks like the old edge-slider handle (slim Material You tab on the screen edge, light / dark aware, grows while touched).
 - **Edge sliders removed.** The quick panel's horizontal volume and brightness sliders are now regular items of its list: add, remove and reorder them in Settings -> Customize quick panel (an existing panel keeps them at the top).

@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="cl_1_32">
+        <item>Performance, step 1: changing haptics, quick panel or launcher settings no longer rebuilds the edge windows; only settings that change the strips do.</item>
+        <item>Dragging a handle / keyboard slider in Settings no longer writes to storage and no longer refreshes the whole page on every move: the value is saved once when you let go.</item>
+        <item>The service no longer starts a root `pm grant` process on every start (only if the permission is missing), and the root check is remembered instead of re-run every time the app opens.</item>
+    </string-array>
     <string-array name="cl_1_31">
         <item>The gesture handle now has the same look as the old edge-slider handle: a slim Material You tab attached to the screen edge that follows the light / dark theme and grows while you touch it.</item>
         <item>Edge sliders were removed.</item>

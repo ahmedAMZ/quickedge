@@ -53,7 +53,22 @@ object Root {
         ""
     }
 
-    fun hasRoot(): Boolean = exec("id -u").trim() == "0"
+    private var rootAt = 0L
+    @Volatile private var rootOk = false
+
+    /**
+     * `su -c id` starts a new root process, so the answer is remembered: a positive answer for 5 minutes,
+     * a negative one only for 3 seconds (the user may just have granted root and come back to the app).
+     */
+    fun hasRoot(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val age = now - rootAt
+        if (rootAt != 0L && age < (if (rootOk) 300_000L else 3_000L)) return rootOk
+        val r = exec("id -u").trim() == "0"
+        rootOk = r
+        rootAt = now
+        return r
+    }
 }
 
 /** Persistent su session for request/response style queries (e.g. polling dumpsys cheaply). */
