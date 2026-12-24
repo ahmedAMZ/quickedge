@@ -21,6 +21,9 @@ android {
         targetSdk = 35
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("VERSION_NAME") ?: versionProps.getProperty("VERSION_NAME", "1.0")
+        // where "Check for updates" looks (owner/repo): GitHub Actions provides it, UPDATE_REPO overrides it locally
+        val updateRepo = versionProps.getProperty("UPDATE_REPO", "").trim().ifEmpty { System.getenv("GITHUB_REPOSITORY") ?: "" }
+        resValue("string", "update_repo", updateRepo)
     }
 
     signingConfigs {

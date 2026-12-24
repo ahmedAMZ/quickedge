@@ -163,4 +163,27 @@
     <string name="designed_by">تصميم وتطوير</string>
     <string name="developer_name">Ahmed Abd El-Aziz</string>
     <string name="made_in_egypt">Made in Egypt 🇪🇬❤️</string>
+    <string name="update_section">التحديثات</string>
+    <string name="update_check">البحث عن تحديثات</string>
+    <string name="update_installed">المثبّت: %1$s (بناء %2$d)</string>
+    <string name="update_auto">بحث تلقائي (مرة في اليوم)</string>
+    <string name="update_checking">جاري البحث عن تحديثات…</string>
+    <string name="update_latest">أنت على آخر إصدار بالفعل.</string>
+    <string name="update_available">يوجد تحديث</string>
+    <string name="update_build">بناء %1$d</string>
+    <string name="update_download_install">تنزيل وتثبيت</string>
+    <string name="update_release_page">صفحة الإصدار</string>
+    <string name="update_later">لاحقاً</string>
+    <string name="update_cancel">إلغاء</string>
+    <string name="update_downloading">جاري التنزيل… %1$d%%</string>
+    <string name="update_installing">جاري التثبيت…</string>
+    <string name="update_ready">تم التنزيل. اضغط تثبيت للمتابعة.</string>
+    <string name="update_install_now">تثبيت</string>
+    <string name="update_allow_unknown">اسمح لـ Quick Edge بتثبيت التطبيقات من الشاشة اللي اتفتحت، وارجع واضغط تثبيت.</string>
+    <string name="update_retry">حاول تاني</string>
+    <string name="update_error">تعذر البحث عن تحديثات. اتأكد من الاتصال بالإنترنت.</string>
+    <string name="update_not_found">مفيش إصدار منشور لهذا التطبيق.</string>
+    <string name="update_no_repo">النسخة دي مش عارفة تدوّر على التحديثات فين (ماتبنتش من خلال GitHub workflow).</string>
+    <string name="update_download_failed">فشل التنزيل.</string>
+    <string name="update_install_failed">فشل التثبيت.</string>
 </resources>

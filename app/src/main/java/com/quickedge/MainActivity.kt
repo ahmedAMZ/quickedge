@@ -102,6 +102,15 @@ fun HomeScreen() {
     var launcherEditor by remember { mutableStateOf(false) }
     var imeTest by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
+    var updateOpen by remember { mutableStateOf(false) }
+    var autoFound by remember { mutableStateOf<Updater.Check?>(null) }
+    // optional daily check: only speaks up when there is something new
+    LaunchedEffect(Unit) {
+        if (Prefs.raw().getBoolean(Prefs.UPDATE_AUTO, false) && Updater.due()) {
+            val c = Updater.check(ctx)
+            if (c is Updater.Check.Newer) { autoFound = c; updateOpen = true }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -155,7 +164,8 @@ fun HomeScreen() {
                                 onRefresh = { refresh++ },
                                 onEditor = { editor = true }, onLauncherEditor = { launcherEditor = true },
                                 onLang = { langDialog = true }, onIme = { imeTest = true },
-                                onAbout = { about = true }
+                                onAbout = { about = true },
+                                onUpdates = { autoFound = null; updateOpen = true }
                             )
                         }
                     }
@@ -179,6 +189,7 @@ fun HomeScreen() {
     }
     if (imeTest) ImeTestDialog { imeTest = false }
     if (about) AboutDialog { about = false }
+    if (updateOpen) UpdateDialog(initial = autoFound) { updateOpen = false; autoFound = null }
 }
 
 /** Pill-shaped on/off button next to the app title. */
@@ -254,7 +265,7 @@ private fun SidePage(side: Int, onPick: (Int, Gesture) -> Unit) {
 private fun SettingsPage(
     root: Boolean?, overlay: Boolean, refresh: Int, onRefresh: () -> Unit,
     onEditor: () -> Unit, onLauncherEditor: () -> Unit, onLang: () -> Unit, onIme: () -> Unit,
-    onAbout: () -> Unit
+    onAbout: () -> Unit, onUpdates: () -> Unit
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -436,6 +447,23 @@ private fun SettingsPage(
                         supportingContent = { Text(stringResource(R.string.backup_import_desc)) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                     )
+                }
+            }
+        }
+        // Updates
+        item {
+            val (verName, verCode) = remember { Updater.installedVersion(ctx) }
+            Card {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    SectionTitle(R.string.update_section)
+                    ListItem(
+                        modifier = Modifier.clickable { onUpdates() },
+                        leadingContent = { Icon(painterResource(R.drawable.ic_sync), null) },
+                        headlineContent = { Text(stringResource(R.string.update_check)) },
+                        supportingContent = { Text(stringResource(R.string.update_installed, verName, verCode)) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                    )
+                    PrefSwitch(R.string.update_auto, Prefs.UPDATE_AUTO, false)
                 }
             }
         }

@@ -22,6 +22,8 @@ enum class Gesture(@StringRes val label: Int, val def: Action) {
 
 object Prefs {
     const val ENABLED = "enabled"
+    const val UPDATE_AUTO = "update_auto"   // check for updates when the app opens (at most once a day)
+    const val UPDATE_LAST = "update_last"   // time of the last successful check (millis, as text)
     const val WIDTH = "width_dp"
     const val HEIGHT = "height_pct"
     const val OFFSET = "offset_pct"

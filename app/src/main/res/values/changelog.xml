@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="cl_1_35">
+        <item>New: Settings -> Updates -> Check for updates. It reads the latest GitHub release, shows the version, build and size, downloads the APK with a progress bar and installs it (silently with root, through the system installer otherwise). An optional once-a-day automatic check only speaks up when there is a new version.</item>
+        <item>The app now asks for the Internet permission (only for this feature) and for permission to install apps (needed for the non-root install). After an update the service starts again by itself.</item>
+    </string-array>
     <string-array name="cl_1_34">
         <item>Performance, step 3 (root helper): the resident root helper is now started only when needed and ends by itself after 2 minutes without use, so it uses no memory while you are not using the edge gestures. The first tap or key press after a pause takes a moment longer (the helper starts); the next ones are instant.</item>
         <item>Back, Home, Recents, Previous app, Screenshot, Screen off, media keys and Assistant no longer start a new Java process for every gesture: the key press goes through the helper (the old `input keyevent` is kept as a fallback).</item>

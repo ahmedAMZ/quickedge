@@ -2,6 +2,11 @@
 
 All notable changes to Quick Edge, newest first. The same list is shown inside the app under **Settings → About & changes**.
 
+## 1.35
+- New: Settings -> Updates -> Check for updates (reads the latest GitHub release, shows version / build / size, downloads with a progress bar, installs silently with root or through the system installer). Optional once-a-day automatic check.
+- New permissions: INTERNET (this feature only) and REQUEST_INSTALL_PACKAGES (non-root install). The repository is baked in by the CI build (`GITHUB_REPOSITORY`); `UPDATE_REPO` in version.properties overrides it for local builds.
+- The service starts again by itself after an update (MY_PACKAGE_REPLACED).
+
 ## 1.34
 - Performance, step 3 (root helper): started only when needed, ends by itself after 2 minutes idle (no resident memory while unused). The first tap / key press after a pause is a little slower; the following ones are instant.
 - Back, Home, Recents, Previous app, Screenshot, Screen off, media keys and Assistant are injected through the helper instead of spawning a Java `input` process per gesture (`input keyevent` stays as fallback).

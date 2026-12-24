@@ -163,4 +163,27 @@
     <string name="designed_by">Designed &amp; developed by</string>
     <string name="developer_name">Ahmed Abd El-Aziz</string>
     <string name="made_in_egypt">Made in Egypt 🇪🇬❤️</string>
+    <string name="update_section">Updates</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_installed">Installed: %1$s (build %2$d)</string>
+    <string name="update_auto">Check automatically (once a day)</string>
+    <string name="update_checking">Looking for updates…</string>
+    <string name="update_latest">You already have the latest version.</string>
+    <string name="update_available">Update available</string>
+    <string name="update_build">Build %1$d</string>
+    <string name="update_download_install">Download and install</string>
+    <string name="update_release_page">Release page</string>
+    <string name="update_later">Later</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_ready">Downloaded. Tap Install to continue.</string>
+    <string name="update_install_now">Install</string>
+    <string name="update_allow_unknown">Allow Quick Edge to install apps on the screen that just opened, then come back and tap Install.</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_error">Could not check for updates. Check your internet connection.</string>
+    <string name="update_not_found">No published release was found for this app.</string>
+    <string name="update_no_repo">This build does not know where to look for updates (it was not built by the GitHub workflow).</string>
+    <string name="update_download_failed">The download failed.</string>
+    <string name="update_install_failed">The installation failed.</string>
 </resources>
