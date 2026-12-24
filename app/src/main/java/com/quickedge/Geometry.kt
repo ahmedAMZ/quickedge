@@ -48,10 +48,14 @@ object Geometry {
         }
     }
 
-    /** Full-screen, invisible, non-touchable window that draws gesture arrows and tap dots. */
-    fun hud(): WindowManager.LayoutParams =
+    /**
+     * Invisible, non-touchable window that draws gesture arrows and tap dots. It is only as wide as the
+     * feedback needs (a strip along ONE edge, full height) instead of covering the whole screen, which keeps
+     * its buffer and the compositor work about three times smaller.
+     */
+    fun hud(ctx: Context, side: Int): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            (HUD_WIDTH_DP * ctx.resources.displayMetrics.density).toInt(), WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -60,8 +64,14 @@ object Geometry {
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT
         ).apply {
+            gravity = (if (side == 0) Gravity.LEFT else Gravity.RIGHT) or Gravity.TOP
+            x = 0
+            y = 0
             alpha = 0.79f
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            title = "QuickEdgeHud"
+            title = "QuickEdgeHud-$side"
         }
+
+    /** Bubble centre is 58dp from the edge (radius up to ~36dp); tap rings reach ~45dp around the touch point. */
+    const val HUD_WIDTH_DP = 170
 }

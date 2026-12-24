@@ -98,6 +98,8 @@ class EdgeService : Service() {
         watcher?.stop(); watcher = null
         // runs after any queued tap / key press, so no root helper is left behind
         RootDaemon.execute { RootDaemon.stop() }
+        Root.close()
+        BrightnessShell.close()
         clear()
         super.onDestroy()
     }

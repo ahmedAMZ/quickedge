@@ -39,7 +39,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 removes the thousands of unused library icons / classes (smaller app, less memory, faster start).
+            // Set MINIFY=false in version.properties if a build ever misbehaves.
+            val minify = versionProps.getProperty("MINIFY", "true").trim() == "true"
+            isMinifyEnabled = minify
+            isShrinkResources = minify
+            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
             signingConfig = if (ksFile != null) signingConfigs.getByName("release")
                             else signingConfigs.getByName("debug")
         }

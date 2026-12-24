@@ -11,6 +11,25 @@ data class AppEntry(val pkg: String, val label: String)
 object Apps {
     // decoding an app icon is slow; keyed by update time so an updated app gets its new icon
     private val icons = android.util.LruCache<String, ImageBitmap>(128)
+    // update time per package, so a cached icon needs no PackageManager (binder) call; cleared by watchPackages()
+    private val stamps = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Forgets the cached update time of a package when it is installed, updated or removed. */
+    fun watchPackages(ctx: Context) {
+        val app = ctx.applicationContext
+        val rcv = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                i.data?.schemeSpecificPart?.let { stamps.remove(it) }
+            }
+        }
+        val f = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addDataScheme("package")
+        }
+        androidx.core.content.ContextCompat.registerReceiver(app, rcv, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
 
     @Suppress("DEPRECATION")
     fun list(ctx: Context): List<AppEntry> {
@@ -29,7 +48,7 @@ object Apps {
 
     fun icon(ctx: Context, pkg: String): ImageBitmap? = try {
         val pm = ctx.packageManager
-        val key = "$pkg:${pm.getPackageInfo(pkg, 0).lastUpdateTime}"
+        val key = "$pkg:${stamps.getOrPut(pkg) { pm.getPackageInfo(pkg, 0).lastUpdateTime }}"
         icons.get(key)
             ?: pm.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap().also { icons.put(key, it) }
     } catch (_: Exception) { null }

@@ -175,7 +175,8 @@ object Updater {
             val tmp = "/data/local/tmp/quickedge-update.apk"
             val out = Root.exec(
                 "cp '${apk.absolutePath}' $tmp && chmod 644 $tmp && pm install -r $tmp 2>&1; " +
-                    "rm -f $tmp; am start -n $pkg/.MainActivity >/dev/null 2>&1"
+                    "rm -f $tmp; am start -n $pkg/.MainActivity >/dev/null 2>&1",
+                120_000L
             )
             // when the install succeeds this very process is replaced, so reaching this line usually means failure
             return if (out.contains("Success")) InstallResult(true)

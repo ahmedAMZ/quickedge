@@ -82,7 +82,8 @@ enum class Action(@StringRes val label: Int, @DrawableRes val icon: Int, @Drawab
     BRIGHTNESS_SLIDER(R.string.a_brightness_slider, R.drawable.ic_brightness_medium);
 
     companion object {
-        fun from(name: String): Action = entries.firstOrNull { it.name == name } ?: NONE
+        private val byName: Map<String, Action> = entries.associateBy { it.name }
+        fun from(name: String): Action = byName[name] ?: NONE
     }
 }
 
@@ -411,8 +412,9 @@ object Actions {
 
 object Torch {
     var on by mutableStateOf(false)
-    private var camId: String? = null
+    @Volatile private var camId: String? = null
 
+    /** Safe to call from a background thread (enumerating cameras is slow). */
     fun init(ctx: Context) {
         val cm = ctx.getSystemService(CameraManager::class.java)
         try {
@@ -425,7 +427,7 @@ object Torch {
                 override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
                     if (cameraId == camId) on = enabled
                 }
-            }, null)
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
         } catch (_: Exception) {}
     }
 

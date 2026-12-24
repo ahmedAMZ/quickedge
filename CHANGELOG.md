@@ -2,6 +2,12 @@
 
 All notable changes to Quick Edge, newest first. The same list is shown inside the app under **Settings → About & changes**.
 
+## 1.36
+- Gesture feedback window: a narrow strip on the touched edge instead of the whole screen; no redraw when nothing moves.
+- Root helpers: time limit on every root command, idle root shells close after a minute, touch listener limited to the touchscreen (and polled at most ~40 times a second).
+- Assigned gestures cached in the edge strip; Action lookup is O(1); torch lookup off the main thread; app icons cached without a PackageManager call.
+- R8 shrinking for the release build (`MINIFY=false` in version.properties turns it off).
+
 ## 1.35
 - New: Settings -> Updates -> Check for updates (reads the latest GitHub release, shows version / build / size, downloads with a progress bar, installs silently with root or through the system installer). Optional once-a-day automatic check.
 - New permissions: INTERNET (this feature only) and REQUEST_INSTALL_PACKAGES (non-root install). The repository is baked in by the CI build (`GITHUB_REPOSITORY`); `UPDATE_REPO` in version.properties overrides it for local builds.

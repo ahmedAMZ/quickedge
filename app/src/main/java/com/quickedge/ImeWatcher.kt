@@ -116,7 +116,11 @@ class ImeWatcher(private val ctx: Context, private val onChange: () -> Unit) {
             val p = ProcessBuilder("su").redirectErrorStream(true).start()
             touchProc = p
             p.outputStream.apply {
-                write("N=; command -v nice >/dev/null && N='nice -n 19'; exec \$N getevent -q\n".toByteArray())
+                // listen to the touchscreen only (the other input devices would just add noise); all devices if none found
+                write(
+                    ("D=\$(for d in /dev/input/event*; do getevent -lp \$d 2>/dev/null | grep -q ABS_MT_POSITION_X && echo \$d; done); " +
+                        "N=; command -v nice >/dev/null && N='nice -n 19'; exec \$N getevent -q \$D\n").toByteArray()
+                )
                 flush()
             }
             Thread {
@@ -126,6 +130,8 @@ class ImeWatcher(private val ctx: Context, private val onChange: () -> Unit) {
                     while (running) {
                         if (ins.read(buf) < 0) break
                         onTouch()
+                        // events pile up in the pipe meanwhile: waking up 40 times a second is plenty
+                        Thread.sleep(25)
                     }
                 } catch (_: Exception) {}
                 if (running) { fallback = true; h.removeCallbacks(safetyRun); h.post(safetyRun) }
@@ -160,7 +166,7 @@ class ImeWatcher(private val ctx: Context, private val onChange: () -> Unit) {
             val s = session ?: RootSession().also { session = it }
             ImeParser.windowOpen(s.query(CMD_WIN))
         } catch (_: Exception) {
-            session?.close(); session = null; false
+            return // the query failed or timed out: keep the last known state instead of guessing "closed"
         }
         val top = if (open) 1 else -1 // only "open or not" matters: the strip shrinks to a fixed height
         if (top != Geometry.imeTop) {

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="cl_1_36">
+        <item>Performance, final step: the gesture feedback window is now a narrow strip on the touched edge instead of the whole screen, and it stops redrawing when nothing moves.</item>
+        <item>Root helpers are safer and lighter: every root command has a time limit, idle root shells close by themselves after a minute, and the touch listener watches the touchscreen only.</item>
+        <item>Faster touch handling (assigned gestures are cached), faster startup (torch lookup moved off the main thread) and no system call per cached app icon.</item>
+        <item>The release build now uses R8 to remove unused code and resources: a much smaller app that uses less memory.</item>
+    </string-array>
     <string-array name="cl_1_35">
         <item>New: Settings -> Updates -> Check for updates. It reads the latest GitHub release, shows the version, build and size, downloads the APK with a progress bar and installs it (silently with root, through the system installer otherwise). An optional once-a-day automatic check only speaks up when there is a new version.</item>
         <item>The app now asks for the Internet permission (only for this feature) and for permission to install apps (needed for the non-root install). After an update the service starts again by itself.</item>

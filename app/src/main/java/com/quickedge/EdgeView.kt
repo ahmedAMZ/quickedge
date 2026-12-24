@@ -63,7 +63,9 @@ class EdgeView(
     private val diagDeg = GestureMath.diagDeg()
     private val ignoreTan = Math.tan(Math.toRadians(maxOf(50, diagDeg + 5).toDouble())).toFloat()
 
-    private fun on(g: Gesture) = Prefs.action(side, g) != Action.NONE
+    // which gestures have an action: read once, not on every touch event (the strips are rebuilt when settings change)
+    private val assigned = BooleanArray(Gesture.entries.size) { Prefs.action(side, Gesture.entries[it]) != Action.NONE }
+    private fun on(g: Gesture) = assigned[g.ordinal]
 
     /** The handle grows and gets a stronger color while it is touched. */
     private fun press(on: Boolean) {
@@ -99,7 +101,7 @@ class EdgeView(
             MotionEvent.ACTION_DOWN -> {
                 downX = e.rawX; downY = e.rawY
                 moved = false; longFired = false; pressed = false; ignored = false; armedLevel = 0
-                hud?.prepare() // attach the feedback window now so it is ready by the time the finger moves
+                hud?.prepare(side) // attach the feedback window now so it is ready by the time the finger moves
                 if (on(Gesture.LONG_PRESS)) {
                     val lp = ViewConfiguration.getLongPressTimeout()
                     hud?.holdStart(e.rawX, e.rawY, lp)

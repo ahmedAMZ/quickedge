@@ -45,6 +45,7 @@ class GestureHud(ctx: Context) : View(ctx) {
         strokeCap = Paint.Cap.ROUND
     }
     private val loc = IntArray(2)
+    private val ring = RectF()
 
     private class Pulse(val x: Float, val y: Float, val kind: Int, val t0: Long)
     private val pulses = ArrayList<Pulse>()
@@ -115,16 +116,21 @@ class GestureHud(ctx: Context) : View(ctx) {
                 dot.color = cDot; dot.alpha = 90
                 c.drawCircle(x, y, 7 * dp, dot)
                 stroke.color = cDot; stroke.alpha = 170; stroke.strokeWidth = 2 * dp
-                c.drawArc(RectF(x - 15 * dp, y - 15 * dp, x + 15 * dp, y + 15 * dp), -90f, 360f * t, false, stroke)
+                ring.set(x - 15 * dp, y - 15 * dp, x + 15 * dp, y + 15 * dp)
+                c.drawArc(ring, -90f, 360f * t, false, stroke)
             }
-            again = true
+            // the ring only grows during the hold time; afterwards the picture is static
+            if (now - hT0 < hDur) again = true
         }
 
         val g = sG
         if (g != null) {
             val armedTarget = if (sP >= 1f && endMode == 0) 1f else 0f
+            val levelTarget = if (sLevel == 2) 1f else 0f
             armedAnim += (armedTarget - armedAnim) * 0.25f
-            levelAnim += ((if (sLevel == 2) 1f else 0f) - levelAnim) * 0.3f
+            levelAnim += (levelTarget - levelAnim) * 0.3f
+            // a finger that stands still needs no more frames: swipeUpdate() invalidates on every move
+            val settling = kotlin.math.abs(armedTarget - armedAnim) > 0.004f || kotlin.math.abs(levelTarget - levelAnim) > 0.004f
             var scale = (0.55f + 0.45f * min(sP, 1f)) * (1f + 0.14f * armedAnim) * (1f + 0.08f * levelAnim)
             var alpha = min(1f, sP * 2.2f)
             var alive = true
@@ -147,7 +153,7 @@ class GestureHud(ctx: Context) : View(ctx) {
                 c.drawCircle(cx, cy, r, bubble)
                 drawArrow(c, cx, cy, g, r * 2, alpha)
             }
-            again = true
+            if (endMode != 0 || settling) again = true
         }
 
         if (again) postInvalidateOnAnimation()
@@ -205,21 +211,27 @@ class GestureHud(ctx: Context) : View(ctx) {
 }
 
 /**
- * The HUD is a full-screen translucent window; keeping it attached all the time costs the compositor
- * a layer on every frame (felt as keyboard typing lag). This host attaches it only when a touch on the
- * strip starts, and detaches it shortly after the last feedback animation.
+ * The HUD is a translucent overlay window. Keeping it attached all the time costs the compositor a layer
+ * on every frame (felt as keyboard typing lag), so it is attached only when a touch on a strip starts and
+ * detached shortly after the last feedback animation. It is a narrow strip along the touched edge only
+ * (see Geometry.hud), one per edge, created on demand.
  */
 class HudHost(private val ctx: android.content.Context, private val wm: android.view.WindowManager) {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var view: GestureHud? = null
+    private val views = arrayOfNulls<GestureHud>(2)
+    private val screenW = wm.currentWindowMetrics.bounds.width()
     private val detach = Runnable { remove() }
 
-    private fun ensure(): GestureHud? {
+    private fun sideOf(x: Float) = if (x < screenW / 2f) 0 else 1
+
+    private fun ensure(side: Int): GestureHud? {
         handler.removeCallbacks(detach)
-        view?.let { return it }
+        views[side]?.let { return it }
         val v = GestureHud(ctx)
-        return try { wm.addView(v, Geometry.hud()); view = v; v } catch (_: Exception) { null }
+        return try { wm.addView(v, Geometry.hud(ctx, side)); views[side] = v; v } catch (_: Exception) { null }
     }
+
+    private fun any(): Boolean = views[0] != null || views[1] != null
 
     private fun later(ms: Long = 900L) {
         handler.removeCallbacks(detach)
@@ -227,17 +239,19 @@ class HudHost(private val ctx: android.content.Context, private val wm: android.
     }
 
     private fun remove() {
-        view?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-        view = null
+        for (i in 0..1) {
+            views[i]?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+            views[i] = null
+        }
     }
 
-    fun prepare() { ensure(); later(1500L) }
-    fun holdStart(x: Float, y: Float, durMs: Int) { ensure()?.holdStart(x, y, durMs) }
-    fun holdEnd() { view?.holdEnd(); if (view != null) later() }
+    fun prepare(side: Int) { ensure(side); later(1500L) }
+    fun holdStart(x: Float, y: Float, durMs: Int) { ensure(sideOf(x))?.holdStart(x, y, durMs) }
+    fun holdEnd() { views.forEach { it?.holdEnd() }; if (any()) later() }
     fun swipeUpdate(g: Gesture, level: Int, progress: Float, side: Int, y: Float) {
-        ensure()?.swipeUpdate(g, level, progress, side, y); later(1200L)
+        ensure(side)?.swipeUpdate(g, level, progress, side, y); later(1200L)
     }
-    fun swipeEnd(commit: Boolean) { view?.swipeEnd(commit); if (view != null) later() }
-    fun pulse(x: Float, y: Float, kind: Int) { ensure()?.pulse(x, y, kind); later() }
+    fun swipeEnd(commit: Boolean) { views.forEach { it?.swipeEnd(commit) }; if (any()) later() }
+    fun pulse(x: Float, y: Float, kind: Int) { ensure(sideOf(x))?.pulse(x, y, kind); later() }
     fun destroy() { handler.removeCallbacksAndMessages(null); remove() }
 }
