@@ -22,13 +22,34 @@ object Brightness {
         return ret.coerceIn(0f, 1f)
     }
 
-    /** Real current brightness (also correct while auto-brightness is on). Blocking, needs root. */
+    private var session: RootSession? = null
+
+    /**
+     * Real current brightness (also correct while auto-brightness is on). Blocking, needs root, call off the
+     * main thread. Uses one persistent root shell instead of starting a new `su` process for every read.
+     */
+    @Synchronized
     fun actual(): Float? {
-        val out = Root.exec("dumpsys display | grep -E 'mScreenBrightness=' | head -n 8")
+        val cmd = "dumpsys display | grep -E 'mScreenBrightness=' | head -n 8"
+        val out = try {
+            val s = session ?: RootSession().also { session = it }
+            s.query(cmd)
+        } catch (_: Exception) {
+            session?.close()
+            session = null
+            Root.exec(cmd)
+        }
         for (m in rx.findAll(out)) {
             val v = m.groupValues[1].toFloatOrNull() ?: continue
             if (v > 0f) return if (v > 1f) (v / 255f).coerceIn(0f, 1f) else v
         }
         return null
+    }
+
+    /** Closes the root shell (called when the brightness slider leaves the screen). */
+    @Synchronized
+    fun release() {
+        session?.close()
+        session = null
     }
 }

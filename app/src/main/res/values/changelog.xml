@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="cl_1_34">
+        <item>Performance, step 3 (root helper): the resident root helper is now started only when needed and ends by itself after 2 minutes without use, so it uses no memory while you are not using the edge gestures. The first tap or key press after a pause takes a moment longer (the helper starts); the next ones are instant.</item>
+        <item>Back, Home, Recents, Previous app, Screenshot, Screen off, media keys and Assistant no longer start a new Java process for every gesture: the key press goes through the helper (the old `input keyevent` is kept as a fallback).</item>
+        <item>The helper now confirms every command, so a forwarded tap is released exactly when it has been injected.</item>
+    </string-array>
+    <string-array name="cl_1_33">
+        <item>Performance, step 2 (quick panel): the 0.8 s refresh timer is gone. Tiles now update only when the system reports a change (plus a slow 5 s safety check), and their states are read off the main thread.</item>
+        <item>The volume slider follows volume / ringer broadcasts instead of polling 2.5 times a second.</item>
+        <item>The brightness slider follows the brightness setting through an observer. With auto-brightness and root, the real brightness is read every 2.5 s through one persistent root shell instead of starting a new `su` process each time; the shell is closed when the panel closes.</item>
+        <item>Auto-sync tile now updates when sync is changed elsewhere.</item>
+    </string-array>
     <string-array name="cl_1_32">
         <item>Performance, step 1: changing haptics, quick panel or launcher settings no longer rebuilds the edge windows; only settings that change the strips do.</item>
         <item>Dragging a handle / keyboard slider in Settings no longer writes to storage and no longer refreshes the whole page on every move: the value is saved once when you let go.</item>

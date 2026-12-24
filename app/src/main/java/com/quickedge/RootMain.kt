@@ -1,9 +1,10 @@
 package com.quickedge
 
 /**
- * Tiny helper that runs as root through app_process (see Actions.DARK_MODE).
- * It calls UiModeManager.setNightModeActivated(), the same call the system Dark theme tile uses:
- * it switches dark/light WITHOUT changing the mode, so the "Schedule" option stays enabled.
+ * Tiny helper that runs as root through app_process.
+ *  - "night 0|1": calls UiModeManager.setNightModeActivated(), the same call the system Dark theme tile uses:
+ *    it switches dark/light WITHOUT changing the mode, so the "Schedule" option stays enabled.
+ *  - "daemon": a resident process that injects taps and key presses (see RootDaemon); it ends itself when idle.
  */
 object RootMain {
     @JvmStatic
@@ -31,19 +32,49 @@ object RootMain {
         return (m.invoke(svc, on) as? Boolean) ?: true
     }
 
-    /** Reads "tap x y" lines from stdin and injects them straight into the input system. */
+    /** The daemon exits by itself after this long without a command (the app starts it again when needed). */
+    private const val IDLE_MS = 120_000L
+    @Volatile private var lastCmd = 0L
+
+    /**
+     * Reads one command per line from stdin and injects it straight into the input system:
+     *   "tap x y"      a touch tap
+     *   "key code"     a key press (down + up)
+     * It prints "ready" once started and "ok" after every command, so the app knows when it was executed.
+     */
     private fun daemon() {
         val inj = Injector()
+        lastCmd = System.nanoTime()
+        val watchdog = Thread {
+            while (true) {
+                try { Thread.sleep(10_000) } catch (_: InterruptedException) {}
+                if (System.nanoTime() - lastCmd > IDLE_MS * 1_000_000L) System.exit(0)
+            }
+        }
+        watchdog.isDaemon = true
+        watchdog.start()
+        reply("ready")
         val br = System.`in`.bufferedReader()
         while (true) {
             val line = br.readLine() ?: return
+            lastCmd = System.nanoTime()
             val p = line.trim().split(' ')
-            if (p.size >= 3 && p[0] == "tap") {
-                val x = p[1].toFloatOrNull() ?: continue
-                val y = p[2].toFloatOrNull() ?: continue
-                inj.tap(x, y)
+            when (p.getOrNull(0)) {
+                "tap" -> {
+                    val x = p.getOrNull(1)?.toFloatOrNull()
+                    val y = p.getOrNull(2)?.toFloatOrNull()
+                    if (x != null && y != null) inj.tap(x, y)
+                }
+                "key" -> p.getOrNull(1)?.toIntOrNull()?.let { inj.key(it) }
             }
+            reply("ok")
+            lastCmd = System.nanoTime()
         }
+    }
+
+    private fun reply(s: String) {
+        println(s)
+        System.out.flush()
     }
 
     private class Injector {
@@ -81,6 +112,30 @@ object RootMain {
                 method = null // reflection failed on this Android version: use the slow but sure way from now on
                 shellTap(x, y)
             }
+        }
+
+        /** Same event `input keyevent` sends (virtual keyboard device), without starting a Java process. */
+        fun key(code: Int) {
+            val m = method
+            if (m == null) { shellKey(code); return }
+            try {
+                val t = android.os.SystemClock.uptimeMillis()
+                val down = android.view.KeyEvent(t, t, android.view.KeyEvent.ACTION_DOWN, code, 0, 0, -1, 0, 0,
+                    android.view.InputDevice.SOURCE_KEYBOARD)
+                m.invoke(target, down, 0)
+                val up = android.view.KeyEvent(t, android.os.SystemClock.uptimeMillis(), android.view.KeyEvent.ACTION_UP,
+                    code, 0, 0, -1, 0, 0, android.view.InputDevice.SOURCE_KEYBOARD)
+                m.invoke(target, up, 0)
+            } catch (_: Throwable) {
+                method = null
+                shellKey(code)
+            }
+        }
+
+        private fun shellKey(code: Int) {
+            try {
+                Runtime.getRuntime().exec(arrayOf("input", "keyevent", code.toString())).waitFor()
+            } catch (_: Throwable) {}
         }
 
         private fun shellTap(x: Float, y: Float) {

@@ -130,20 +130,27 @@ object Actions {
         fun sh(c: String) {
             if (root) Root.run(if (delayed) "sleep 0.35; $c" else c) else toast(app, R.string.needs_root)
         }
+        // key presses go through the resident root helper (no Java process per gesture); `input` is the fallback
+        fun keys(codes: IntArray, gapMs: Long, fallback: String) {
+            if (!root) { toast(app, R.string.needs_root); return }
+            // the delay is applied before the job runs, so the fallback must not sleep again
+            RootDaemon.keys(app, codes, gapMs, if (delayed) 350L else 0L, fallback)
+        }
+        fun key(code: Int) = keys(intArrayOf(code), 0L, "input keyevent $code")
         when (a) {
             Action.NONE, Action.VOLUME_SLIDER, Action.BRIGHTNESS_SLIDER -> {}
             Action.QUICK_PANEL -> PanelController.show(ctx, side, anchorY)
             Action.LAUNCHER -> PanelController.show(ctx, side, anchorY, PanelController.MODE_LAUNCHER)
-            Action.BACK -> sh("input keyevent 4")
+            Action.BACK -> key(4)
             Action.HOME ->
-                if (root) sh("input keyevent 3")
+                if (root) key(3)
                 else start(app, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
-            Action.RECENTS -> sh("input keyevent 187")
-            Action.PREV_APP -> sh("input keyevent 187; sleep 0.25; input keyevent 187")
+            Action.RECENTS -> key(187)
+            Action.PREV_APP -> keys(intArrayOf(187, 187), 250L, "input keyevent 187; sleep 0.25; input keyevent 187")
             Action.NOTIFICATIONS -> sh("cmd statusbar expand-notifications")
             Action.QUICK_SETTINGS -> sh("cmd statusbar expand-settings")
-            Action.SCREENSHOT -> sh("input keyevent 120")
-            Action.SCREEN_OFF -> sh("input keyevent 223")
+            Action.SCREENSHOT -> key(120)
+            Action.SCREEN_OFF -> key(223)
             Action.POWER_MENU -> sh("input keyevent --longpress 26")
             Action.VOL_UP -> audio(ctx).adjustStreamVolume(
                 AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
@@ -151,10 +158,10 @@ object Actions {
                 AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
             Action.MUTE -> audio(ctx).adjustStreamVolume(
                 AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
-            Action.PLAY_PAUSE -> if (root) sh("input keyevent 85") else mediaKey(app, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-            Action.NEXT -> if (root) sh("input keyevent 87") else mediaKey(app, KeyEvent.KEYCODE_MEDIA_NEXT)
-            Action.PREV -> if (root) sh("input keyevent 88") else mediaKey(app, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            Action.ASSISTANT -> if (root) sh("input keyevent 219") else start(app, Intent(Intent.ACTION_VOICE_COMMAND))
+            Action.PLAY_PAUSE -> if (root) key(85) else mediaKey(app, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            Action.NEXT -> if (root) key(87) else mediaKey(app, KeyEvent.KEYCODE_MEDIA_NEXT)
+            Action.PREV -> if (root) key(88) else mediaKey(app, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            Action.ASSISTANT -> if (root) key(219) else start(app, Intent(Intent.ACTION_VOICE_COMMAND))
             Action.CAMERA -> start(app, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
             Action.TORCH -> Torch.toggle(ctx)
             Action.ROTATION, Action.WIFI, Action.DATA, Action.BLUETOOTH,
@@ -178,7 +185,7 @@ object Actions {
     }
 
     /** Toggles flipped by the user a moment ago: shown immediately, before the system reports the change. */
-    private val pending = HashMap<Action, Pair<Boolean, Long>>()
+    private val pending = java.util.concurrent.ConcurrentHashMap<Action, Pair<Boolean, Long>>()
 
     /** Mobile data of the default data SIM (multi-SIM phones keep it in "mobile_data<subId>"). */
     private fun dataOn(ctx: Context): Boolean {

@@ -77,6 +77,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import android.content.ContentResolver
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -110,13 +114,28 @@ fun PanelScreen(side: Int, anchorY: Float, imeBottomPx: Int, mode: Int, close: (
         }
         out
     }
-    var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(800); tick++ } }
+    // Any change of a system state bumps this counter; the tile states are then re-read OFF the main thread.
+    val tickState = remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val tileIds = remember(items) { items.filter { it !in Actions.SLIDER_IDS && !it.startsWith("app:") } }
+    var states by remember { mutableStateOf(readStates(ctx, tileIds)) } // first frame is already correct
+    LaunchedEffect(tileIds) {
+        snapshotFlow { tickState.intValue }.drop(1).collectLatest {
+            states = withContext(Dispatchers.Default) { readStates(ctx, tileIds) }
+        }
+    }
+    // slow safety net for the few states that have no change event
+    LaunchedEffect(Unit) { while (true) { delay(5000); tickState.intValue++ } }
+    // after a tap: refresh now and once more when a toggle that did not happen has been given up
+    val refresh: () -> Unit = {
+        tickState.intValue++
+        scope.launch { delay(2700); tickState.intValue++ }
+    }
     // instant sync with the system: refresh the tiles as soon as a setting / radio / mode changes
     DisposableEffect(Unit) {
         val main = Handler(Looper.getMainLooper())
         var scheduled = false
-        val bump = Runnable { scheduled = false; tick++ }
+        val bump = Runnable { scheduled = false; tickState.intValue++ }
         val poke = {
             if (!scheduled) { scheduled = true; main.postDelayed(bump, 120) } // coalesce bursts of changes
         }
@@ -145,8 +164,13 @@ fun PanelScreen(side: Int, anchorY: Float, imeBottomPx: Int, mode: Int, close: (
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
         }
         ContextCompat.registerReceiver(ctx, rcv, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        // auto-sync has no setting URI: it has its own status listener (called on a background thread)
+        val syncHandle = ContentResolver.addStatusChangeListener(ContentResolver.SYNC_OBSERVER_TYPE_SETTINGS) {
+            main.post { poke() }
+        }
         onDispose {
             main.removeCallbacks(bump)
+            ContentResolver.removeStatusChangeListener(syncHandle)
             cr.unregisterContentObserver(obs)
             try { ctx.unregisterReceiver(rcv) } catch (_: Exception) {}
         }
@@ -240,11 +264,10 @@ fun PanelScreen(side: Int, anchorY: Float, imeBottomPx: Int, mode: Int, close: (
                                     ids.chunked(4).forEach { row ->
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                             row.forEach { id ->
-                                                val active = tick >= 0 && !id.startsWith("app:") &&
-                                                    Actions.state(ctx, Action.from(id))
+                                                val active = states[id] == true
                                                 PanelTile(
                                                     id, active,
-                                                    onClick = { onItemClick(ctx, id, side, close) { tick++ } },
+                                                    onClick = { onItemClick(ctx, id, side, close) { refresh() } },
                                                     onLongClick = {
                                                         if (!id.startsWith("app:") && Actions.openSettings(ctx, Action.from(id))) close()
                                                     }
@@ -262,6 +285,10 @@ fun PanelScreen(side: Int, anchorY: Float, imeBottomPx: Int, mode: Int, close: (
         }
     }
 }
+
+/** Reads the on/off state of every tile (several binder calls: never on the main thread). */
+private fun readStates(ctx: Context, ids: List<String>): Map<String, Boolean> =
+    ids.associateWith { Actions.state(ctx, Action.from(it)) }
 
 fun onItemClick(ctx: Context, id: String, side: Int, close: () -> Unit, refresh: () -> Unit) {
     if (id.startsWith("app:")) {
@@ -410,16 +437,26 @@ private fun VolumeRow() {
     var lastUser by remember { mutableLongStateOf(0L) }
     var lastIdx by remember { mutableIntStateOf(-1) }
     var ringer by remember { mutableIntStateOf(am.ringerMode) }
-    // stay in sync with the real media volume (hardware keys, other apps...) and the ringer mode
-    LaunchedEffect(Unit) {
-        while (true) {
-            ringer = am.ringerMode
-            if (!dragging && SystemClock.uptimeMillis() - lastUser > 600) {
-                frac = am.getStreamVolume(stream) / max.toFloat()
-            }
-            delay(400)
+    // follow the real media volume (hardware keys, other apps...) and the ringer mode
+    fun syncNow() {
+        ringer = am.ringerMode
+        if (!dragging && SystemClock.uptimeMillis() - lastUser > 600) {
+            frac = am.getStreamVolume(stream) / max.toFloat()
         }
     }
+    DisposableEffect(Unit) {
+        val rcv = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) { syncNow() }
+        }
+        val f = IntentFilter().apply {
+            addAction("android.media.VOLUME_CHANGED_ACTION")
+            addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+        }
+        ContextCompat.registerReceiver(ctx, rcv, f, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { try { ctx.unregisterReceiver(rcv) } catch (_: Exception) {} }
+    }
+    // slow fallback in case a ROM does not send the volume broadcast
+    LaunchedEffect(Unit) { while (true) { syncNow(); delay(3000) } }
     Row(verticalAlignment = Alignment.CenterVertically) {
         // tap: normal -> vibrate -> silent
         IconButton(onClick = { Actions.cycleRinger(ctx) }, modifier = Modifier.size(40.dp)) {
@@ -461,23 +498,34 @@ private fun BrightnessRow() {
     var lastUser by remember { mutableLongStateOf(0L) }
     var lastSend by remember { mutableLongStateOf(0L) }
     var auto by remember { mutableStateOf(Actions.state(ctx, Action.AUTO_BRIGHTNESS)) }
-    // stay in sync with the real system brightness (also in auto mode)
-    LaunchedEffect(Unit) {
-        var n = 0
-        while (true) {
-            auto = Actions.state(ctx, Action.AUTO_BRIGHTNESS)
-            if (!dragging && SystemClock.uptimeMillis() - lastUser > 1500) {
-                if (auto && Privileges.root) {
-                    if (n % 3 == 0) {
-                        withContext(Dispatchers.IO) { Brightness.actual() }
-                            ?.let { pos = Brightness.linearToGamma(it) }
-                    }
-                } else {
+    // manual mode: the brightness IS a setting, so an observer is enough (no polling)
+    DisposableEffect(Unit) {
+        val main = Handler(Looper.getMainLooper())
+        val obs = object : ContentObserver(main) {
+            override fun onChange(selfChange: Boolean) {
+                auto = Actions.state(ctx, Action.AUTO_BRIGHTNESS)
+                if (!dragging && SystemClock.uptimeMillis() - lastUser > 1500 && !(auto && Privileges.root)) {
                     pos = Brightness.linearToGamma(currentBrightness(ctx))
                 }
             }
-            n++
-            delay(700)
+        }
+        val cr = ctx.contentResolver
+        listOf("screen_brightness", "screen_brightness_float", "screen_brightness_mode", "screen_auto_brightness_adj")
+            .forEach { cr.registerContentObserver(Settings.System.getUriFor(it), false, obs) }
+        onDispose {
+            cr.unregisterContentObserver(obs)
+            Brightness.release() // closes the root shell used to read the real brightness
+        }
+    }
+    // auto mode: the light sensor moves the real brightness and it is not stored anywhere, so it is read
+    // (slowly, through one persistent root shell) only while auto-brightness is on
+    LaunchedEffect(auto) {
+        if (!auto || !Privileges.root) return@LaunchedEffect
+        while (true) {
+            if (!dragging && SystemClock.uptimeMillis() - lastUser > 1500) {
+                withContext(Dispatchers.IO) { Brightness.actual() }?.let { pos = Brightness.linearToGamma(it) }
+            }
+            delay(2500)
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {

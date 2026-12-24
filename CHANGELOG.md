@@ -2,6 +2,17 @@
 
 All notable changes to Quick Edge, newest first. The same list is shown inside the app under **Settings → About & changes**.
 
+## 1.34
+- Performance, step 3 (root helper): started only when needed, ends by itself after 2 minutes idle (no resident memory while unused). The first tap / key press after a pause is a little slower; the following ones are instant.
+- Back, Home, Recents, Previous app, Screenshot, Screen off, media keys and Assistant are injected through the helper instead of spawning a Java `input` process per gesture (`input keyevent` stays as fallback).
+- The helper acknowledges every command, so a forwarded tap is released right after it was injected.
+
+## 1.33
+- Performance, step 2 (quick panel): no more 0.8 s refresh timer; tiles update on system change events (plus a slow 5 s safety check) and their states are read off the main thread.
+- Volume slider follows volume / ringer broadcasts instead of polling; brightness slider follows the setting through an observer.
+- Auto-brightness + root: the real brightness is read every 2.5 s through one persistent root shell (closed when the panel closes) instead of a new `su` process per read.
+- Auto-sync tile now updates when sync is changed elsewhere.
+
 ## 1.32
 - Performance, step 1: changing haptics, quick panel or launcher settings no longer rebuilds the edge windows (only settings that change the strips do).
 - Dragging a handle / keyboard slider in Settings no longer writes to storage or refreshes the whole page on every move; the value is saved once when you let go.

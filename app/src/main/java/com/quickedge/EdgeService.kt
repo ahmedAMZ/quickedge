@@ -96,9 +96,8 @@ class EdgeService : Service() {
         Prefs.raw().unregisterOnSharedPreferenceChangeListener(listener)
         handler.removeCallbacksAndMessages(null)
         watcher?.stop(); watcher = null
-        // runs after any queued start/tap, so no root helper is left behind
-        tapExec.execute { injector?.stop(); injector = null }
-        tapExec.shutdown()
+        // runs after any queued tap / key press, so no root helper is left behind
+        RootDaemon.execute { RootDaemon.stop() }
         clear()
         super.onDestroy()
     }
@@ -125,8 +124,6 @@ class EdgeService : Service() {
         }
     }
 
-    private var injector: TapInjector? = null
-    private val tapExec = java.util.concurrent.Executors.newSingleThreadExecutor()
     @Volatile private var forwarding = false
 
     private fun setStripsTouchable(touchable: Boolean) {
@@ -134,8 +131,6 @@ class EdgeService : Service() {
             try { wm.updateViewLayout(v, Geometry.layout(this, wm, side, touchable)) } catch (_: Exception) {}
         }
     }
-
-    private fun tapInjector(): TapInjector = injector ?: TapInjector(this).also { injector = it }
 
     /**
      * Single tap on a strip: the app ignores it and the system executes it. Android never lets a window
@@ -147,10 +142,11 @@ class EdgeService : Service() {
         forwarding = true
         setStripsTouchable(false)
         handler.postDelayed({
-            tapExec.execute {
-                val ok = tapInjector().tap(x.toInt(), y.toInt())
+            RootDaemon.execute {
+                // blocks until the helper confirms the tap was injected (a cold start takes a moment)
+                val ok = RootDaemon.tap(this, x.toInt(), y.toInt())
                 if (!ok) Root.exec("input tap ${x.toInt()} ${y.toInt()}")
-                handler.postDelayed({ setStripsTouchable(true); forwarding = false }, if (ok) 120L else 40L)
+                handler.postDelayed({ setStripsTouchable(true); forwarding = false }, if (ok) 100L else 40L)
             }
         }, 40)
     }
@@ -176,7 +172,6 @@ class EdgeService : Service() {
             stopSelf(); return
         }
         syncWatcher()
-        if (Privileges.root) tapExec.execute { tapInjector().start() }
         if (suspended || !Settings.canDrawOverlays(this)) return
 
         val d = resources.displayMetrics.density
