@@ -66,6 +66,7 @@ class EdgeView(
     // which gestures have an action: read once, not on every touch event (the strips are rebuilt when settings change)
     private val assigned = BooleanArray(Gesture.entries.size) { Prefs.action(side, Gesture.entries[it]) != Action.NONE }
     private fun on(g: Gesture) = assigned[g.ordinal]
+    private val hasScreenOff = Gesture.entries.any { Prefs.action(side, it) == Action.SCREEN_OFF }
 
     /** The handle grows and gets a stronger color while it is touched. */
     private fun press(on: Boolean) {
@@ -102,6 +103,7 @@ class EdgeView(
                 downX = e.rawX; downY = e.rawY
                 moved = false; longFired = false; pressed = false; ignored = false; armedLevel = 0
                 hud?.prepare(side) // attach the feedback window now so it is ready by the time the finger moves
+                if (hasScreenOff && Privileges.root) Root.warm() // ready by the time the finger lifts
                 if (on(Gesture.LONG_PRESS)) {
                     val lp = ViewConfiguration.getLongPressTimeout()
                     hud?.holdStart(e.rawX, e.rawY, lp)

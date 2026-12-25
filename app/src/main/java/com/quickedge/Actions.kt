@@ -151,7 +151,8 @@ object Actions {
             Action.NOTIFICATIONS -> sh("cmd statusbar expand-notifications")
             Action.QUICK_SETTINGS -> sh("cmd statusbar expand-settings")
             Action.SCREENSHOT -> key(120)
-            Action.SCREEN_OFF -> key(223)
+            // not through RootDaemon: after 2 idle minutes it needs a cold start (1-2 s) before the key is sent
+            Action.SCREEN_OFF -> sh("input keyevent 223")
             Action.POWER_MENU -> sh("input keyevent --longpress 26")
             Action.VOL_UP -> audio(ctx).adjustStreamVolume(
                 AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)

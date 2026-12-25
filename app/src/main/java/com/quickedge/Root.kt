@@ -49,6 +49,16 @@ object Root {
         }
     }
 
+    /** Opens the shell ahead of time, so the command that follows does not wait for `su` to start. */
+    fun warm() {
+        executor.execute {
+            if (ensure()) {
+                lastRun = SystemClock.elapsedRealtime()
+                scheduleIdle()
+            }
+        }
+    }
+
     /** Fire and forget (runs on a background thread). */
     fun run(cmd: String) {
         executor.execute {
