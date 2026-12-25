@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/icon.png" alt="Quick Edge icon" width="96"/>
+
 <img src="docs/images/banner.png" alt="Quick Edge" width="100%"/>
 
 # Quick Edge
@@ -75,9 +77,9 @@ Quick Edge بيحط مقبض رفيع على الحافة اليمنى والي�
 
 **محليًا:** افتح المشروع في Android Studio (JDK 17 و SDK 35) أو شغّل `gradle :app:assembleRelease`.
 
-## 🔢 الإصدارات
+## 🔢 الإصدارات والنشر
 
-رقم الإصدار بيتاخد من [`version.properties`](version.properties). غيّر `VERSION_NAME` مع كل إصدار وأضف ملاحظاته في [`CHANGELOG.md`](CHANGELOG.md) وفي سجل التغييرات داخل التطبيق.
+رقم الإصدار بيتاخد من [`version.properties`](version.properties). لنشر إصدار جديد: غيّر `VERSION_NAME`، وأضف قسم `## <الإصدار>` في [`CHANGELOG.md`](CHANGELOG.md) (ونفس الملاحظات في سجل التغييرات داخل التطبيق)، وبعدين ادفع على `main`. هتبني GitHub Actions ملف الـ APK وتنشره كإصدار باسم **Quick Edge <الإصدار>** وبوسم `v<الإصدار>` ومعاه قائمة تغييرات الإصدار. **الإصدارات القديمة بتفضل موجودة** ومبتتمسحش.
 
 ---
 

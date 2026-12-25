@@ -79,22 +79,43 @@ jobs:
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/QuickEdge-v${VERSION_NAME}.apk"
 
-      - name: Show signature and write release notes
+      - name: Write release notes (changes of this version + signature)
         run: |
           SHA=$(keytool -printcert -jarfile "dist/QuickEdge-v${VERSION_NAME}.apk" | grep 'SHA256:' | head -1 | sed 's/.*SHA256: *//')
-          printf 'Version: %s (code %s)\n\nSigning certificate SHA-256:\n%s\n\nSame fingerprint = installs as an update over the previous build.\n' \
-            "$VERSION_NAME" "$VERSION_CODE" "$SHA" | tee notes.md >> "$GITHUB_STEP_SUMMARY"
+          # the changes of this version = its section of CHANGELOG.md
+          CHANGES=$(awk -v v="$VERSION_NAME" '$0 == "## " v {f=1; next} /^## / {f=0} f' CHANGELOG.md | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+          if [ -z "$CHANGES" ]; then
+            echo "::warning::CHANGELOG.md has no '## ${VERSION_NAME}' section; the release will have no change list."
+            CHANGES="See CHANGELOG.md for the history."
+          fi
+          {
+            echo "## What's new in ${VERSION_NAME}"
+            echo
+            echo "$CHANGES"
+            echo
+            echo "---"
+            echo "Version: ${VERSION_NAME} (code ${VERSION_CODE})"
+            echo
+            echo "Signing certificate SHA-256:"
+            echo "${SHA}"
+            echo
+            echo "Same fingerprint = installs as an update over the previous build."
+          } | tee notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
           name: QuickEdge-apk
           path: dist/*.apk
 
+      # One release per version: tag v<version>, named "Quick Edge <version>", notes = that version's changes.
+      # Old releases are never touched or deleted. Pushing again without bumping VERSION_NAME only
+      # refreshes the release of that same version.
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ env.VERSION_CODE }}
+          tag_name: v${{ env.VERSION_NAME }}
           name: Quick Edge ${{ env.VERSION_NAME }}
           body_path: notes.md
           files: dist/*.apk
           make_latest: true
+          prerelease: false

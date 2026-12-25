@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="cl_1_37">
+        <item>New app icon: the swipe that starts on the edge handle and flies toward the quick panel, in a soft violet with a mint accent. It also has a themed (Material You) version.</item>
+        <item>New releases on GitHub are published with their version number and the list of changes, and older releases are kept.</item>
+    </string-array>
     <string-array name="cl_1_36">
         <item>Performance, final step: the gesture feedback window is now a narrow strip on the touched edge instead of the whole screen, and it stops redrawing when nothing moves.</item>
         <item>Root helpers are safer and lighter: every root command has a time limit, idle root shells close by themselves after a minute, and the touch listener watches the touchscreen only.</item>

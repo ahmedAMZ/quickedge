@@ -1,10 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick Edge icon: a swipe that starts on the screen edge handle and flies toward a panel of tiles. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M28,30 a5,5 0 0 1 10,0 v48 a5,5 0 0 1 -10,0 z" />
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M70,30 a5,5 0 0 1 10,0 v48 a5,5 0 0 1 -10,0 z" />
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M45,54 a9,9 0 1 0 18,0 a9,9 0 1 0 -18,0 z" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.82" android:scaleY="0.82">
+        <!-- faint tiles = the quick panel the swipe opens -->
+        <path android:fillColor="#4DFFFFFF"
+            android:pathData="M29.2,52 h2.6 a3.2,3.2 0 0 1 3.2,3.2 v2.6 a3.2,3.2 0 0 1 -3.2,3.2 h-2.6 a3.2,3.2 0 0 1 -3.2,-3.2 v-2.6 a3.2,3.2 0 0 1 3.2,-3.2 z" />
+        <path android:fillColor="#4DFFFFFF"
+            android:pathData="M40,56.5 a4.5,4.5 0 1 0 9,0 a4.5,4.5 0 1 0 -9,0 z" />
+        <path android:fillColor="#4DFFFFFF"
+            android:pathData="M26,74 a4.5,4.5 0 1 0 9,0 a4.5,4.5 0 1 0 -9,0 z" />
+        <path android:fillColor="#4DFFFFFF"
+            android:pathData="M43.2,69.5 h2.6 a3.2,3.2 0 0 1 3.2,3.2 v2.6 a3.2,3.2 0 0 1 -3.2,3.2 h-2.6 a3.2,3.2 0 0 1 -3.2,-3.2 v-2.6 a3.2,3.2 0 0 1 3.2,-3.2 z" />
+        <!-- edge handle: soft glow + solid tab -->
+        <path android:fillColor="#337CF5D6"
+            android:pathData="M75.5,32 a7,7 0 0 1 14,0 v44 a7,7 0 0 1 -14,0 z" />
+        <path android:fillColor="#7CF5D6"
+            android:pathData="M78.5,32 a4,4 0 0 1 8,0 v44 a4,4 0 0 1 -8,0 z" />
+        <!-- swipe trail: fades in from the finger, solid at the arrow -->
+        <path android:strokeWidth="7" android:strokeLineCap="round"
+            android:pathData="M82,70 C78,52 62,40 40,34">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:type="linear"
+                    android:startX="80" android:startY="72" android:endX="40" android:endY="34">
+                    <item android:offset="0" android:color="#007CF5D6" />
+                    <item android:offset="0.55" android:color="#CCB9FBEA" />
+                    <item android:offset="1" android:color="#F0FFFB" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#F0FFFB" android:strokeWidth="6"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M47,42.4 L40,34 L50.3,30.3" />
+        <!-- finger -->
+        <path android:fillColor="#47C9FFF1"
+            android:pathData="M72.5,70 a10,10 0 1 0 20,0 a10,10 0 1 0 -20,0 z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M77.5,70 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0 z" />
+    </group>
 </vector>

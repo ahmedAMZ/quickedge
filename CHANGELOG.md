@@ -2,6 +2,10 @@
 
 All notable changes to Quick Edge, newest first. The same list is shown inside the app under **Settings → About & changes**.
 
+## 1.37
+- New app icon (adaptive, with a themed / monochrome layer): a swipe that starts on the edge handle and flies toward the quick panel, soft violet with a mint accent.
+- CI: every build is published as a GitHub Release tagged `v<version>` with the changes of that version (taken from this file) as the release notes. Older releases are never deleted.
+
 ## 1.36
 - Gesture feedback window: a narrow strip on the touched edge instead of the whole screen; no redraw when nothing moves.
 - Root helpers: time limit on every root command, idle root shells close after a minute, touch listener limited to the touchscreen (and polled at most ~40 times a second).

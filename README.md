@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/icon.png" alt="Quick Edge icon" width="96"/>
+
 <img src="docs/images/banner.png" alt="Quick Edge: Do more with one swipe. Easier to use. Time saved." width="100%"/>
 
 # Quick Edge
@@ -132,9 +134,15 @@ app/src/main/java/com/quickedge/
 └── MainActivity.kt     settings screens
 ```
 
-## 🔢 Versioning
+## 🔢 Versioning & releases
 
-The version shown in the app, the APK name and the GitHub Release all come from [`version.properties`](version.properties). Bump `VERSION_NAME` on every release and add its notes to [`CHANGELOG.md`](CHANGELOG.md) and to the in-app change log (`About.kt` + `res/values*/changelog.xml`). `versionCode` is generated from the build time, so every APK installs over the previous one.
+The version shown in the app, the APK name and the GitHub Release all come from [`version.properties`](version.properties). To publish a new version:
+
+1. Bump `VERSION_NAME` (for example `1.37` → `1.38`).
+2. Add a `## 1.38` section to [`CHANGELOG.md`](CHANGELOG.md) and the same notes to the in-app change log (`About.kt` + `res/values*/changelog.xml`).
+3. Push to `main`.
+
+GitHub Actions then builds the APK and publishes a release named **Quick Edge 1.38**, tagged `v1.38`, with the changes of that version as the release notes. **Older releases are kept**: every version stays available under Releases. Pushing again without bumping the version only refreshes that version's release. `versionCode` is generated from the build time, so every APK installs over the previous one.
 
 ## 📝 Changelog
 

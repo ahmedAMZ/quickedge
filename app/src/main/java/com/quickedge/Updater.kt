@@ -101,11 +101,14 @@ object Updater {
         }
         val title = j.optString("name").ifEmpty { j.optString("tag_name") }
         val ver = Regex("""(\d+(?:\.\d+)+)""").find(apkName.ifEmpty { title })?.value
+        val body = j.optString("body").trim()
+        // old releases are tagged `build-<code>`; newer ones `v<version>` and carry "(code N)" in the notes
         val code = Regex("""build-(\d+)""").find(j.optString("tag_name"))?.groupValues?.get(1)?.toLongOrNull()
-        return Release(title, ver, code, apkUrl, apkSize, j.optString("html_url"), j.optString("body").trim())
+            ?: Regex("""\(code (\d+)\)""").find(body)?.groupValues?.get(1)?.toLongOrNull()
+        return Release(title, ver, code, apkUrl, apkSize, j.optString("html_url"), body)
     }
 
-    /** CI builds carry a growing version code (the tag is `build-<code>`); local builds (code 1) compare names. */
+    /** CI builds carry a growing version code (old tags are `build-<code>`, newer ones keep the code in the notes); local builds (code 1) compare names. */
     private fun isNewer(ctx: Context, r: Release): Boolean {
         val (name, code) = installedVersion(ctx)
         if (r.code != null && code > 1) return r.code > code
